@@ -5,15 +5,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.util.Log
-import android.view.KeyEvent
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -68,15 +64,8 @@ class MainActivity : ComponentActivity() {
 
     private var scanReceiver: BroadcastReceiver? = null
 
-    private val keyBuffer = StringBuilder()
-    private var isBuffering = false
-    private val handler = Handler(Looper.getMainLooper())
-    private var lastKeyTime = 0L
-
     companion object {
         private const val TAG = "BarcodeScanner"
-        private const val KEY_BUFFER_TIMEOUT = 150L
-        private const val MIN_BARCODE_LENGTH = 2
 
         private val SCAN_ACTIONS = listOf(
             "com.xcheng.scanner.action.BARCODE_DECODING_BROADCAST",
@@ -125,53 +114,6 @@ class MainActivity : ComponentActivity() {
         registerScanReceiver()
     }
 
-    // ── Keyboard Wedge ────────────────────────────────────────────────
-
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.action == KeyEvent.ACTION_DOWN) {
-            when (event.keyCode) {
-                KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_TAB -> {
-                    if (isBuffering) {
-                        flushBuffer()
-                        return true
-                    }
-                }
-                else -> {
-                    val unicodeChar = event.unicodeChar
-                    if (unicodeChar in 32..126) {
-                        if (!isBuffering) {
-                            isBuffering = true
-                            Log.d(TAG, "Keyboard wedge: started buffering")
-                        }
-                        keyBuffer.append(unicodeChar.toChar())
-                        lastKeyTime = System.currentTimeMillis()
-                        Log.d(TAG, "Key: '${unicodeChar.toChar()}', buffer: $keyBuffer")
-                        handler.removeCallbacks(flushRunnable)
-                        handler.postDelayed(flushRunnable, KEY_BUFFER_TIMEOUT)
-                        return true
-                    }
-                }
-            }
-        }
-        if (isBuffering) return true
-        return super.dispatchKeyEvent(event)
-    }
-
-    private val flushRunnable = Runnable { flushBuffer() }
-
-    private fun flushBuffer() {
-        handler.removeCallbacks(flushRunnable)
-        isBuffering = false
-        if (keyBuffer.isNotEmpty()) {
-            val barcode = keyBuffer.toString().trim()
-            keyBuffer.clear()
-            if (barcode.length >= MIN_BARCODE_LENGTH) {
-                Log.d(TAG, "Keyboard wedge complete: $barcode")
-                addScan(barcode, ScanSource.KEYBOARD_WEDGE)
-            }
-        }
-    }
-
     // ── Broadcast receiver ────────────────────────────────────────────
 
     private fun registerScanReceiver() {
@@ -180,8 +122,8 @@ class MainActivity : ComponentActivity() {
             override fun onReceive(context: Context?, intent: Intent) {
                 Log.d(TAG, "Broadcast received: action=${intent.action}, extras=${intent.extras}")
                 extractBarcode(intent)?.let {
-                    Log.d(TAG, "Broadcast barcode: $it")
-                    addScan(it, ScanSource.BROADCAST)
+                    Log.d(TAG, "Barcode: $it")
+                    addScan(it)
                 }
             }
         }
@@ -226,7 +168,7 @@ class MainActivity : ComponentActivity() {
 
     // ── Common ────────────────────────────────────────────────────────
 
-    private fun addScan(barcode: String, source: ScanSource) {
+    private fun addScan(barcode: String) {
         val existingIndex = scanResults.indexOfFirst { it.barcode == barcode }
         if (existingIndex != -1) {
             val existing = scanResults[existingIndex]
@@ -234,14 +176,13 @@ class MainActivity : ComponentActivity() {
                 this[existingIndex] = existing.copy(scanCount = existing.scanCount + 1)
             }
         } else {
-            scanResults = listOf(ScanResult(barcode = barcode, source = source)) + scanResults
+            scanResults = listOf(ScanResult(barcode = barcode)) + scanResults
         }
         lastBarcode = barcode
         Toast.makeText(this, "Scanned: $barcode", Toast.LENGTH_SHORT).show()
     }
 
     override fun onDestroy() {
-        handler.removeCallbacks(flushRunnable)
         unregisterScanReceiver()
         super.onDestroy()
     }
@@ -388,10 +329,7 @@ private fun ScanItem(scan: ScanResult, onCopy: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = when (scan.source) {
-                        ScanSource.KEYBOARD_WEDGE -> "⌨ Keyboard"
-                        ScanSource.BROADCAST -> "📡 Broadcast"
-                    },
+                    text = "📡 Broadcast",
                     fontSize = 11.sp,
                     color = Color(0xFF00E676),
                 )
