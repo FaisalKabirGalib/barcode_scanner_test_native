@@ -5,12 +5,14 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.util.Log
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class BarcodeScannerReceiver(
-    private val onBarcodeScanned: (String) -> Unit,
-) {
+@Singleton
+class BarcodeScannerReceiver @Inject constructor() {
 
     private var receiver: BroadcastReceiver? = null
+    private var onBarcodeScanned: ((String) -> Unit)? = null
 
     companion object {
         private const val TAG = "BarcodeScanner"
@@ -40,6 +42,10 @@ class BarcodeScannerReceiver(
         )
     }
 
+    fun setOnBarcodeScannedListener(listener: (String) -> Unit) {
+        onBarcodeScanned = listener
+    }
+
     fun register(context: Context) {
         unregister(context)
         receiver = object : BroadcastReceiver() {
@@ -47,7 +53,7 @@ class BarcodeScannerReceiver(
                 Log.d(TAG, "Broadcast received: action=${intent.action}, extras=${intent.extras}")
                 extractBarcode(intent)?.let { barcode ->
                     Log.d(TAG, "Barcode: $barcode")
-                    onBarcodeScanned(barcode)
+                    onBarcodeScanned?.invoke(barcode)
                 }
             }
         }

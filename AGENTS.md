@@ -8,8 +8,10 @@ Native Android app for testing hardware barcode scanners on PDA/POS devices. Cap
 
 - **Kotlin 2.1.0**, JDK 17, AGP 8.7.3
 - **Jetpack Compose** + Material 3, Compose BOM 2024.12.01
+- **Hilt 2.55** (DI, KSP backend)
+- **Retrofit 3.0.0** + OkHttp 4.12.0 + Kotlinx Serialization
 - **Min SDK 24**, Target/Compile SDK 35
-- Gradle Kotlin DSL
+- Gradle Kotlin DSL, KSP 2.1.0-1.0.29
 
 ## Architecture
 

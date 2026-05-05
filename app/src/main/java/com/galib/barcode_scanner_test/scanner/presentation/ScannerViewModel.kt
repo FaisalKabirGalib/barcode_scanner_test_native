@@ -3,9 +3,13 @@ package com.galib.barcode_scanner_test.scanner.presentation
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
 import com.galib.barcode_scanner_test.scanner.domain.ScanResult
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 
-class ScannerViewModel {
+@HiltViewModel
+class ScannerViewModel @Inject constructor() : ViewModel() {
 
     var scanResults by mutableStateOf<List<ScanResult>>(emptyList())
         private set
