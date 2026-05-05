@@ -14,25 +14,36 @@ Native Android app for testing hardware barcode scanners on PDA/POS devices. Cap
 ## Architecture
 
 Single-activity app. No fragments, no navigation, no DI framework.
+Feature-based package structure under `scanner/`.
 
 ```
 app/src/main/java/com/galib/barcode_scanner_test/
-├── MainActivity.kt    — Activity (broadcast receiver, state, all Compose UI)
-└── ScanResult.kt      — data class (barcode: String, scannedAt: LocalDateTime, scanCount: Int)
+├── MainActivity.kt                              — Thin activity, wires ViewModel + receiver
+└── scanner/
+    ├── data/
+    │   └── BarcodeScannerReceiver.kt            — Broadcast receiver + barcode extraction
+    ├── domain/
+    │   └── ScanResult.kt                         — data class (barcode, scannedAt, scanCount)
+    └── presentation/
+        ├── ScannerViewModel.kt                   — State holder + business logic
+        ├── ScannerScreen.kt                      — Scaffold + TopAppBar + dialog + stats
+        ├── ScanList.kt                           — LazyColumn + ScanItem card
+        └── EmptyState.kt                         — Empty placeholder composable
 ```
 
 ### State Management
 
-- `mutableStateOf` in Activity for `scanResults: List<ScanResult>`, `lastBarcode: String?`, `showClearDialog: Boolean`
-- No ViewModel. State lives in the Activity.
+- `ScannerViewModel` holds `mutableStateOf` for `scanResults`, `lastBarcode`, `showClearDialog`
+- Not a Jetpack ViewModel — plain class, lifecycle tied to Activity.
 - Compose UI is stateless — receives data and callbacks as parameters.
 
 ### Broadcast Receiver
 
+- `BarcodeScannerReceiver` — isolated class, takes `onBarcodeScanned` callback
 - `SCAN_ACTIONS` — 14 broadcast actions from scanner vendors (Zebra, Honeywell, Datalogic, Sunmi, XCheng, UTE, etc.)
 - `BARCODE_KEYS` — 16 intent extra keys to try extracting barcode string
 - Fallback: iterates all extras for any `String` ≥ 2 chars
-- Registers in `onCreate`, unregisters in `onDestroy`
+- Registers in Activity `onCreate`, unregisters in `onDestroy`
 - Logs all received intents and extras to Logcat (`TAG: BarcodeScanner`)
 
 ### Compose UI

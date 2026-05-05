@@ -1,4 +1,4 @@
-package com.galib.barcode_scanner_test
+package com.galib.barcode_scanner_test.scanner.domain
 
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
