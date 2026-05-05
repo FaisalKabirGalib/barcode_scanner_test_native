@@ -4,12 +4,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.galib.barcode_scanner_test.scanner.data.api.TestApi
 import com.galib.barcode_scanner_test.scanner.domain.ScanResult
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
-class ScannerViewModel @Inject constructor() : ViewModel() {
+class ScannerViewModel @Inject constructor(
+    private val testApi: TestApi,
+) : ViewModel() {
 
     var scanResults by mutableStateOf<List<ScanResult>>(emptyList())
         private set
@@ -19,6 +24,16 @@ class ScannerViewModel @Inject constructor() : ViewModel() {
 
     var showClearDialog by mutableStateOf(false)
         private set
+
+    var apiTestState by mutableStateOf<ApiTestState>(ApiTestState.Idle)
+        private set
+
+    sealed interface ApiTestState {
+        data object Idle : ApiTestState
+        data object Loading : ApiTestState
+        data class Success(val origin: String) : ApiTestState
+        data class Error(val message: String) : ApiTestState
+    }
 
     fun onBarcodeScanned(barcode: String) {
         val existingIndex = scanResults.indexOfFirst { it.barcode == barcode }
@@ -45,5 +60,21 @@ class ScannerViewModel @Inject constructor() : ViewModel() {
         scanResults = emptyList()
         lastBarcode = null
         showClearDialog = false
+    }
+
+    fun testApi() {
+        viewModelScope.launch {
+            apiTestState = ApiTestState.Loading
+            try {
+                val response = testApi.ping()
+                apiTestState = ApiTestState.Success(response.origin)
+            } catch (e: Exception) {
+                apiTestState = ApiTestState.Error(e.message ?: "Unknown error")
+            }
+        }
+    }
+
+    fun dismissApiTestResult() {
+        apiTestState = ApiTestState.Idle
     }
 }

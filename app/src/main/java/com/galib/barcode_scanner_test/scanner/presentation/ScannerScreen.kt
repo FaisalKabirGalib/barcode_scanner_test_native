@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Api
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -21,12 +22,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,9 +48,12 @@ fun ScannerScreen(
     scanResults: List<ScanResult>,
     lastBarcode: String?,
     showClearDialog: Boolean,
+    apiTestState: ScannerViewModel.ApiTestState,
     onDismissClearDialog: () -> Unit,
     onConfirmClear: () -> Unit,
     onClearClick: () -> Unit,
+    onTestApiClick: () -> Unit,
+    onDismissApiTestResult: () -> Unit,
 ) {
     val totalScans = scanResults.sumOf { it.scanCount }
     val uniqueCount = scanResults.size
@@ -56,7 +64,25 @@ fun ScannerScreen(
         label = "statusDot",
     )
 
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(apiTestState) {
+        when (val state = apiTestState) {
+            is ScannerViewModel.ApiTestState.Success ->
+                snackbarHostState.showSnackbar("✓ API OK — origin: ${state.origin}")
+            is ScannerViewModel.ApiTestState.Error ->
+                snackbarHostState.showSnackbar("✗ API failed: ${state.message}")
+            else -> Unit
+        }
+        if (apiTestState is ScannerViewModel.ApiTestState.Success ||
+            apiTestState is ScannerViewModel.ApiTestState.Error
+        ) {
+            onDismissApiTestResult()
+        }
+    }
+
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
@@ -79,14 +105,28 @@ fun ScannerScreen(
                             color = if (lastBarcode != null) Color.White else Color(0xFF999999),
                             style = MaterialTheme.typography.titleMedium,
                         )
-                        Spacer(modifier = Modifier.weight(1f))
-                        IconButton(onClick = onClearClick) {
-                            Icon(
-                                imageVector = Icons.Default.Delete,
-                                contentDescription = "Clear all",
-                                tint = Color(0xFF999999),
-                            )
-                        }
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = onTestApiClick,
+                        enabled = apiTestState !is ScannerViewModel.ApiTestState.Loading,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Api,
+                            contentDescription = "Test API",
+                            tint = when (apiTestState) {
+                                is ScannerViewModel.ApiTestState.Loading -> Color(0xFFFF9800)
+                                else -> Color(0xFF999999)
+                            },
+                        )
+                    }
+                    IconButton(onClick = onClearClick) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = "Clear all",
+                            tint = Color(0xFF999999),
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(

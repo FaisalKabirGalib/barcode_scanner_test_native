@@ -1,5 +1,6 @@
 package com.galib.barcode_scanner_test.scanner.data.di
 
+import com.galib.barcode_scanner_test.scanner.data.api.TestApi
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
 import dagger.Module
 import dagger.Provides
@@ -17,7 +18,7 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
 
-    private const val BASE_URL = "https://example.com/"
+    private const val BASE_URL = "https://httpbin.org/"
 
     @Provides
     @Singleton
@@ -55,4 +56,9 @@ object NetworkModule {
         .client(okHttpClient)
         .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
         .build()
+
+    @Provides
+    @Singleton
+    fun provideTestApi(retrofit: Retrofit): TestApi =
+        retrofit.create(TestApi::class.java)
 }

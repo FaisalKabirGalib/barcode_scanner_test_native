@@ -36,9 +36,12 @@ class MainActivity : ComponentActivity() {
                     scanResults = viewModel.scanResults,
                     lastBarcode = viewModel.lastBarcode,
                     showClearDialog = viewModel.showClearDialog,
+                    apiTestState = viewModel.apiTestState,
                     onDismissClearDialog = viewModel::dismissClearDialog,
                     onConfirmClear = viewModel::clearAll,
                     onClearClick = viewModel::showClearDialog,
+                    onTestApiClick = viewModel::testApi,
+                    onDismissApiTestResult = viewModel::dismissApiTestResult,
                 )
             }
         }
